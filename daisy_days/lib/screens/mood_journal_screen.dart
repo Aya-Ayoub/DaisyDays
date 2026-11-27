@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -28,17 +29,31 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
   Future<void> _saveEntry() async {
     if (_selectedMood == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choose how you feel first 💗')),
+        const SnackBar(
+          content: Text('Choose how you feel first 💗'),
+        ),
+      );
+      return;
+    }
+
+    if (_journalController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please write a little reflection before saving.'),
+        ),
       );
       return;
     }
 
     await context.read<AppState>().addMoodEntry(
       _selectedMood!,
-      _journalController.text,
+      _journalController.text.trim(),
     );
 
+    if (!mounted) return;
+
     _journalController.clear();
+
     setState(() {
       _selectedMood = null;
     });
@@ -46,7 +61,9 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
     FocusScope.of(context).unfocus();
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Your little reflection has been saved 🌷')),
+      const SnackBar(
+        content: Text('Your little reflection has been saved 🌷'),
+      ),
     );
   }
 

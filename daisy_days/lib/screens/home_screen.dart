@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../app_theme.dart';
 
@@ -18,8 +21,66 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final List<bool> _completedTasks = [false, false, false];
 
+  String _quote =
+      'You do not have to do everything today. Taking care of yourself is enough.';
+  String _quoteAuthor = 'Daisy Days';
+  bool _isLoadingQuote = false;
+  String? _quoteError;
+
   int get _completedCount =>
       _completedTasks.where((completed) => completed).length;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchQuote();
+  }
+
+  Future<void> _fetchQuote() async {
+    setState(() {
+      _isLoadingQuote = true;
+      _quoteError = null;
+    });
+
+    try {
+      final response = await http
+          .get(Uri.parse('https://zenquotes.io/api/today'))
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode != 200) {
+        throw Exception('Failed to load quote');
+      }
+
+      final decoded = jsonDecode(response.body);
+      final quoteData = decoded[0];
+      final quote = quoteData['q'] as String?;
+      final author = quoteData['a'] as String?;
+
+      if (quote == null || author == null) {
+        throw Exception('Unexpected response');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _quote = quote;
+        _quoteAuthor = author;
+      });
+    } catch (_) {
+      // Keep the fallback quote and tell the user what happened.
+      if (mounted) {
+        setState(() {
+          _quoteError = "Couldn't load today's quote. Showing a saved one 🌷";
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingQuote = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -259,33 +320,82 @@ class _HomeScreenState extends State<HomeScreen> {
         color: const Color(0xFFF4EAE4),
         borderRadius: BorderRadius.circular(24),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.favorite_rounded, color: AppTheme.deepRose, size: 24),
-          SizedBox(width: 12),
+          const Icon(
+            Icons.favorite_rounded,
+            color: AppTheme.deepRose,
+            size: 24,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'A gentle reminder',
-                  style: TextStyle(
-                    color: AppTheme.deepRose,
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'A gentle reminder',
+                        style: TextStyle(
+                          color: AppTheme.deepRose,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Refresh quote',
+                      onPressed: _isLoadingQuote ? null : _fetchQuote,
+                      icon: const Icon(
+                        Icons.refresh_rounded,
+                        color: AppTheme.deepRose,
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: 7),
-                Text(
-                  'You do not have to do everything today. '
-                  'Taking care of yourself is enough.',
-                  style: TextStyle(
-                    color: AppTheme.softBrown,
-                    fontSize: 13,
-                    height: 1.5,
+                const SizedBox(height: 7),
+                if (_isLoadingQuote)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: CircularProgressIndicator(
+                        color: AppTheme.deepRose,
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    '"$_quote"',
+                    style: const TextStyle(
+                      color: AppTheme.softBrown,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
                   ),
-                ),
+                if (!_isLoadingQuote) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '- $_quoteAuthor',
+                    style: const TextStyle(
+                      color: AppTheme.deepRose,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (_quoteError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _quoteError!,
+                      style: const TextStyle(
+                        color: AppTheme.softBrown,
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                ],
               ],
             ),
           ),

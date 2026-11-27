@@ -3,11 +3,20 @@ import 'package:provider/provider.dart';
 
 import 'app_theme.dart';
 import 'providers/app_state.dart';
-import 'screens/home_screen.dart';
 import 'screens/habits_screen.dart';
+import 'screens/home_screen.dart';
 import 'screens/mood_journal_screen.dart';
+import 'services/reminder_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await ReminderService.initialize();
+  } catch (_) {
+    // The app should still launch if notifications fail to initialize.
+  }
+
   runApp(
     ChangeNotifierProvider(
       create: (_) => AppState()..loadData(),

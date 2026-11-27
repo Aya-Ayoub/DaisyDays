@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../app_theme.dart';
 import '../providers/app_state.dart';
+import '../widgets/daily_reminder_card.dart';
 
 class HabitsScreen extends StatefulWidget {
   const HabitsScreen({super.key});
@@ -144,6 +145,10 @@ class _HabitsScreenState extends State<HabitsScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 20),
+
+            // Daily reminder (notifications)
+            const DailyReminderCard(),
             const SizedBox(height: 26),
 
             const Text(
@@ -188,6 +193,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                     activeColor: AppTheme.deepRose,
                     controlAffinity: ListTileControlAffinity.leading,
                     secondary: Icon(
+                      // ignore: non_const_argument_for_const_parameter
                       IconData(
                         habit.iconCodePoint,
                         fontFamily: 'MaterialIcons',
