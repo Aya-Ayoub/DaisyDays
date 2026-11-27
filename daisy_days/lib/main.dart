@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'app_theme.dart';
+import 'providers/app_state.dart';
 import 'screens/home_screen.dart';
 import 'screens/habits_screen.dart';
 import 'screens/mood_journal_screen.dart';
 
 void main() {
-  runApp(const DaisyDaysApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AppState()..loadData(),
+      child: const DaisyDaysApp(),
+    ),
+  );
 }
 
 class DaisyDaysApp extends StatelessWidget {

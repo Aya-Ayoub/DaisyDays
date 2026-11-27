@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../app_theme.dart';
+import '../providers/app_state.dart';
 
 class HabitsScreen extends StatefulWidget {
   const HabitsScreen({super.key});
@@ -12,22 +14,7 @@ class HabitsScreen extends StatefulWidget {
 class _HabitsScreenState extends State<HabitsScreen> {
   final TextEditingController _habitController = TextEditingController();
 
-  final List<_Habit> _habits = [
-    _Habit('Drink a glass of water', Icons.water_drop_rounded),
-    _Habit('Take a little screen break', Icons.spa_rounded),
-    _Habit('Spend time on myself', Icons.favorite_rounded),
-    _Habit(
-      'Write down three things I am grateful for',
-      Icons.edit_note_rounded,
-    ),
-  ];
-
-  int get _completedCount => _habits.where((habit) => habit.isDone).length;
-
-  double get _progress =>
-      _habits.isEmpty ? 0 : _completedCount / _habits.length;
-
-  void _addHabit() {
+  Future<void> _addHabit() async {
     final title = _habitController.text.trim();
 
     if (title.isEmpty) {
@@ -37,11 +24,16 @@ class _HabitsScreenState extends State<HabitsScreen> {
       return;
     }
 
-    setState(() {
-      _habits.add(_Habit(title, Icons.check_circle_outline_rounded));
-      _habitController.clear();
-    });
+    final appState = context.read<AppState>();
 
+    await appState.addHabit(
+      title,
+      Icons.check_circle_outline_rounded.codePoint,
+    );
+
+    if (!mounted) return;
+
+    _habitController.clear();
     FocusScope.of(context).unfocus();
   }
 
@@ -53,6 +45,11 @@ class _HabitsScreenState extends State<HabitsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+    final habits = appState.habits;
+    final completedCount = habits.where((habit) => habit.isCompleted).length;
+    final progress = habits.isEmpty ? 0.0 : completedCount / habits.length;
+
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
@@ -104,7 +101,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                         ),
                       ),
                       Text(
-                        '${(_progress * 100).round()}%',
+                        '${(progress * 100).round()}%',
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -117,7 +114,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(20),
                     child: LinearProgressIndicator(
-                      value: _progress,
+                      value: progress,
                       minHeight: 10,
                       backgroundColor: Colors.white,
                       valueColor: const AlwaysStoppedAnimation<Color>(
@@ -127,13 +124,13 @@ class _HabitsScreenState extends State<HabitsScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    '$_completedCount of ${_habits.length} little habits completed',
+                    '$completedCount of ${habits.length} little habits completed',
                     style: const TextStyle(
                       color: AppTheme.softBrown,
                       fontSize: 13,
                     ),
                   ),
-                  if (_habits.isNotEmpty && _completedCount == _habits.length)
+                  if (habits.isNotEmpty && completedCount == habits.length)
                     const Padding(
                       padding: EdgeInsets.only(top: 10),
                       child: Text(
@@ -160,7 +157,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             const SizedBox(height: 12),
 
             // Interactive habit checklist
-            if (_habits.isEmpty)
+            if (habits.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 18),
                 child: Text(
@@ -169,10 +166,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                 ),
               ),
 
-            ..._habits.asMap().entries.map((entry) {
-              final index = entry.key;
-              final habit = entry.value;
-
+            ...habits.map((habit) {
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 decoration: BoxDecoration(
@@ -187,16 +181,17 @@ class _HabitsScreenState extends State<HabitsScreen> {
                   borderRadius: BorderRadius.circular(18),
                   clipBehavior: Clip.antiAlias,
                   child: CheckboxListTile(
-                    value: habit.isDone,
-                    onChanged: (value) {
-                      setState(() {
-                        _habits[index].isDone = value ?? false;
-                      });
+                    value: habit.isCompleted,
+                    onChanged: (_) {
+                      context.read<AppState>().toggleHabit(habit.id);
                     },
                     activeColor: AppTheme.deepRose,
                     controlAffinity: ListTileControlAffinity.leading,
                     secondary: Icon(
-                      habit.icon,
+                      IconData(
+                        habit.iconCodePoint,
+                        fontFamily: 'MaterialIcons',
+                      ),
                       color: AppTheme.deepRose,
                       size: 24,
                     ),
@@ -205,7 +200,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                       style: TextStyle(
                         color: AppTheme.softBrown,
                         fontSize: 14,
-                        decoration: habit.isDone
+                        decoration: habit.isCompleted
                             ? TextDecoration.lineThrough
                             : TextDecoration.none,
                       ),
@@ -292,12 +287,4 @@ class _HabitsScreenState extends State<HabitsScreen> {
       ),
     );
   }
-}
-
-class _Habit {
-  _Habit(this.title, this.icon);
-
-  final String title;
-  final IconData icon;
-  bool isDone = false;
 }

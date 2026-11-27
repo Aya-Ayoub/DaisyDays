@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../app_theme.dart';
+import '../providers/app_state.dart';
 
 class MoodJournalScreen extends StatefulWidget {
   const MoodJournalScreen({super.key});
@@ -23,9 +25,7 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
     _MoodOption('Sad', '😔', 'Taking it one step at a time'),
   ];
 
-  final List<_JournalEntry> _entries = [];
-
-  void _saveEntry() {
+  Future<void> _saveEntry() async {
     if (_selectedMood == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Choose how you feel first 💗')),
@@ -33,15 +33,13 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
       return;
     }
 
-    final note = _journalController.text.trim();
+    await context.read<AppState>().addMoodEntry(
+      _selectedMood!,
+      _journalController.text,
+    );
 
+    _journalController.clear();
     setState(() {
-      _entries.insert(
-        0,
-        _JournalEntry(mood: _selectedMood!, note: note, date: DateTime.now()),
-      );
-
-      _journalController.clear();
       _selectedMood = null;
     });
 
@@ -60,6 +58,8 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final entries = context.watch<AppState>().moodEntries;
+
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
@@ -287,7 +287,7 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
                   ),
                 ),
                 Text(
-                  '${_entries.length} ${_entries.length == 1 ? 'entry' : 'entries'}',
+                  '${entries.length} ${entries.length == 1 ? 'entry' : 'entries'}',
                   style: const TextStyle(
                     color: AppTheme.softBrown,
                     fontSize: 12,
@@ -297,7 +297,7 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
             ),
             const SizedBox(height: 12),
 
-            if (_entries.isEmpty)
+            if (entries.isEmpty)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(22),
@@ -331,7 +331,7 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
                 ),
               )
             else
-              ..._entries.map((entry) {
+              ...entries.map((entry) {
                 final mood = _moods.firstWhere(
                   (item) => item.name == entry.mood,
                 );
@@ -366,7 +366,7 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
                             ),
                           ),
                           Text(
-                            '${entry.date.day}/${entry.date.month}/${entry.date.year}',
+                            '${DateTime.parse(entry.date).day}/${DateTime.parse(entry.date).month}/${DateTime.parse(entry.date).year}',
                             style: const TextStyle(
                               fontSize: 11,
                               color: AppTheme.softBrown,
@@ -374,10 +374,10 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
                           ),
                         ],
                       ),
-                      if (entry.note.isNotEmpty) ...[
+                      if (entry.reflection.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         Text(
-                          entry.note,
+                          entry.reflection,
                           style: const TextStyle(
                             height: 1.5,
                             color: AppTheme.softBrown,
@@ -412,16 +412,4 @@ class _MoodOption {
   final String name;
   final String emoji;
   final String description;
-}
-
-class _JournalEntry {
-  const _JournalEntry({
-    required this.mood,
-    required this.note,
-    required this.date,
-  });
-
-  final String mood;
-  final String note;
-  final DateTime date;
 }
