@@ -44,7 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final response = await http
-          .get(Uri.parse('https://zenquotes.io/api/today'))
+          .get(Uri.parse('https://dummyjson.com/quotes/random'))
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode != 200) {
@@ -52,9 +52,8 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       final decoded = jsonDecode(response.body);
-      final quoteData = decoded[0];
-      final quote = quoteData['q'] as String?;
-      final author = quoteData['a'] as String?;
+      final quote = decoded['quote'] as String?;
+      final author = decoded['author'] as String?;
 
       if (quote == null || author == null) {
         throw Exception('Unexpected response');
@@ -70,7 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // Keep the fallback quote and tell the user what happened.
       if (mounted) {
         setState(() {
-          _quoteError = "Couldn't load today's quote. Showing a saved one 🌷";
+          _quoteError = "Couldn't load today's quote. Showing a fallback message 🌷";
         });
       }
     } finally {
