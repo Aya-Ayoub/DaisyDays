@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -43,11 +44,15 @@ class DaisyDaysNavigation extends StatefulWidget {
   const DaisyDaysNavigation({super.key});
 
   @override
-  State<DaisyDaysNavigation> createState() => _DaisyDaysNavigationState();
+  State<DaisyDaysNavigation> createState() =>
+      _DaisyDaysNavigationState();
 }
 
 class _DaisyDaysNavigationState extends State<DaisyDaysNavigation> {
   int _selectedIndex = 0;
+
+  static const Duration _transitionDuration =
+      Duration(milliseconds: 280);
 
   final List<Widget> _screens = const [
     HomeScreen(),
@@ -56,6 +61,8 @@ class _DaisyDaysNavigationState extends State<DaisyDaysNavigation> {
   ];
 
   void _onItemTapped(int index) {
+    if (index == _selectedIndex) return;
+
     setState(() {
       _selectedIndex = index;
     });
@@ -64,7 +71,35 @@ class _DaisyDaysNavigationState extends State<DaisyDaysNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _screens),
+      body: Stack(
+        fit: StackFit.expand,
+        children: List.generate(_screens.length, (index) {
+          final isSelected = index == _selectedIndex;
+
+          return IgnorePointer(
+            ignoring: !isSelected,
+            child: ExcludeSemantics(
+              excluding: !isSelected,
+              child: AnimatedOpacity(
+                opacity: isSelected ? 1.0 : 0.0,
+                duration: _transitionDuration,
+                curve: Curves.easeInOutCubic,
+                child: AnimatedSlide(
+                  offset: isSelected
+                      ? Offset.zero
+                      : const Offset(0.035, 0),
+                  duration: _transitionDuration,
+                  curve: Curves.easeOutCubic,
+                  child: TickerMode(
+                    enabled: isSelected,
+                    child: _screens[index],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _onItemTapped,

@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -12,7 +13,8 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   final List<String> _dailyTasks = [
     'Drink a glass of water',
     'Take a little screen break',
@@ -27,13 +29,45 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoadingQuote = false;
   String? _quoteError;
 
+  late final AnimationController _entryController;
+  late final Animation<double> _fadeAnimation;
+  late final Animation<Offset> _slideAnimation;
+
   int get _completedCount =>
       _completedTasks.where((completed) => completed).length;
 
   @override
   void initState() {
     super.initState();
+
+    _entryController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 750),
+    );
+
+    _fadeAnimation = CurvedAnimation(
+      parent: _entryController,
+      curve: Curves.easeIn,
+    );
+
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.04),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _entryController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+
+    _entryController.forward();
     _fetchQuote();
+  }
+
+  @override
+  void dispose() {
+    _entryController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchQuote() async {
@@ -66,10 +100,10 @@ class _HomeScreenState extends State<HomeScreen> {
         _quoteAuthor = author;
       });
     } catch (_) {
-      // Keep the fallback quote and tell the user what happened.
       if (mounted) {
         setState(() {
-          _quoteError = "Couldn't load today's quote. Showing a fallback message 🌷";
+          _quoteError =
+              "Couldn't load today's quote. Showing a fallback message 🌷";
         });
       }
     } finally {
@@ -81,41 +115,59 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _toggleTask(int index) {
+    setState(() {
+      _completedTasks[index] = !_completedTasks[index];
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final double progress = _completedCount / _dailyTasks.length;
 
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildTopBar(),
-            const SizedBox(height: 28),
-            const Text(
-              'A little space just for you 🌷',
-              style: TextStyle(color: AppTheme.softBrown, fontSize: 14),
+      child: FadeTransition(
+        opacity: _fadeAnimation,
+        child: SlideTransition(
+          position: _slideAnimation,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTopBar(),
+                const SizedBox(height: 28),
+                const Text(
+                  'A little space just for you 🌷',
+                  style: TextStyle(
+                    color: AppTheme.softBrown,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                const Text(
+                  'Hello, lovely!',
+                  style: TextStyle(
+                    color: AppTheme.deepRose,
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.6,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                _buildProgressCard(progress),
+                const SizedBox(height: 28),
+                _buildSectionHeading(
+                  'Your little goals',
+                  'Small steps count',
+                ),
+                const SizedBox(height: 14),
+                _buildTaskList(),
+                const SizedBox(height: 24),
+                _buildQuoteCard(),
+              ],
             ),
-            const SizedBox(height: 7),
-            const Text(
-              'Hello, lovely!',
-              style: TextStyle(
-                color: AppTheme.deepRose,
-                fontSize: 30,
-                fontWeight: FontWeight.bold,
-                letterSpacing: -0.6,
-              ),
-            ),
-            const SizedBox(height: 22),
-            _buildProgressCard(progress),
-            const SizedBox(height: 28),
-            _buildSectionHeading('Your little goals', 'Small steps count'),
-            const SizedBox(height: 14),
-            _buildTaskList(),
-            const SizedBox(height: 24),
-            _buildQuoteCard(),
-          ],
+          ),
         ),
       ),
     );
@@ -154,12 +206,19 @@ class _HomeScreenState extends State<HomeScreen> {
               SizedBox(height: 2),
               Text(
                 'Your daily dose of self-care',
-                style: TextStyle(color: AppTheme.softBrown, fontSize: 11),
+                style: TextStyle(
+                  color: AppTheme.softBrown,
+                  fontSize: 11,
+                ),
               ),
             ],
           ),
         ),
-        const Icon(Icons.wb_sunny_outlined, color: AppTheme.deepRose, size: 25),
+        const Icon(
+          Icons.wb_sunny_outlined,
+          color: AppTheme.deepRose,
+          size: 25,
+        ),
       ],
     );
   }
@@ -170,7 +229,10 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFF9DCE5), Color(0xFFFFEEF2)],
+          colors: [
+            Color(0xFFF9DCE5),
+            Color(0xFFFFEEF2),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -199,28 +261,46 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 9),
-          Text(
-            'You have completed $_completedCount '
-            'of ${_dailyTasks.length} little rituals.',
-            style: const TextStyle(color: AppTheme.softBrown, fontSize: 13),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: Text(
+              'You have completed $_completedCount '
+              'of ${_dailyTasks.length} little rituals.',
+              key: ValueKey(_completedCount),
+              style: const TextStyle(
+                color: AppTheme.softBrown,
+                fontSize: 13,
+              ),
+            ),
           ),
           const SizedBox(height: 17),
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 9,
-              backgroundColor: Colors.white.withValues(alpha: 0.8),
-              color: AppTheme.deepRose,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: progress),
+              duration: const Duration(milliseconds: 650),
+              curve: Curves.easeInOut,
+              builder: (context, animatedProgress, child) {
+                return LinearProgressIndicator(
+                  value: animatedProgress,
+                  minHeight: 9,
+                  backgroundColor: Colors.white.withValues(alpha: 0.8),
+                  color: AppTheme.deepRose,
+                );
+              },
             ),
           ),
           const SizedBox(height: 9),
-          Text(
-            '${(progress * 100).round()}% of your daily rituals complete',
-            style: const TextStyle(
-              color: AppTheme.deepRose,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: Text(
+              '${(progress * 100).round()}% of your daily rituals complete',
+              key: ValueKey(progress),
+              style: const TextStyle(
+                color: AppTheme.deepRose,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
@@ -244,7 +324,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         Text(
           subtitle,
-          style: const TextStyle(color: AppTheme.deepRose, fontSize: 11),
+          style: const TextStyle(
+            color: AppTheme.deepRose,
+            fontSize: 11,
+          ),
         ),
       ],
     );
@@ -253,56 +336,82 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildTaskList() {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 8,
+        ),
         child: Column(
           children: List.generate(_dailyTasks.length, (index) {
             final bool isCompleted = _completedTasks[index];
 
             return Column(
               children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: IconButton(
-                    tooltip: isCompleted
-                        ? 'Mark as incomplete'
-                        : 'Mark as complete',
-                    onPressed: () {
-                      setState(() {
-                        _completedTasks[index] = !isCompleted;
-                      });
-                    },
-                    icon: Icon(
-                      isCompleted
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      color: isCompleted
-                          ? AppTheme.deepRose
-                          : AppTheme.blushPink,
-                      size: 27,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeInOut,
+                  decoration: BoxDecoration(
+                    color: isCompleted
+                        ? AppTheme.palePink.withValues(alpha: 0.45)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: IconButton(
+                        tooltip: isCompleted
+                            ? 'Mark as incomplete'
+                            : 'Mark as complete',
+                        onPressed: () => _toggleTask(index),
+                        icon: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          transitionBuilder: (child, animation) {
+                            return ScaleTransition(
+                              scale: animation,
+                              child: FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: Icon(
+                            isCompleted
+                                ? Icons.check_circle_rounded
+                                : Icons.radio_button_unchecked_rounded,
+                            key: ValueKey(isCompleted),
+                            color: isCompleted
+                                ? AppTheme.deepRose
+                                : AppTheme.blushPink,
+                            size: 27,
+                          ),
+                        ),
+                      ),
+                      title: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 250),
+                        style: TextStyle(
+                          color: AppTheme.softBrown,
+                          fontSize: 13,
+                          decoration: isCompleted
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
+                        child: Text(_dailyTasks[index]),
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppTheme.blushPink,
+                      ),
+                      onTap: () => _toggleTask(index),
                     ),
                   ),
-                  title: Text(
-                    _dailyTasks[index],
-                    style: TextStyle(
-                      color: AppTheme.softBrown,
-                      fontSize: 13,
-                      decoration: isCompleted
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
-                    ),
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppTheme.blushPink,
-                  ),
-                  onTap: () {
-                    setState(() {
-                      _completedTasks[index] = !isCompleted;
-                    });
-                  },
                 ),
                 if (index != _dailyTasks.length - 1)
-                  const Divider(height: 1, color: AppTheme.palePink),
+                  const Divider(
+                    height: 1,
+                    color: AppTheme.palePink,
+                  ),
               ],
             );
           }),
@@ -355,46 +464,53 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 const SizedBox(height: 7),
-                if (_isLoadingQuote)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: CircularProgressIndicator(
-                        color: AppTheme.deepRose,
-                      ),
-                    ),
-                  )
-                else
-                  Text(
-                    '"$_quote"',
-                    style: const TextStyle(
-                      color: AppTheme.softBrown,
-                      fontSize: 13,
-                      height: 1.5,
-                    ),
-                  ),
-                if (!_isLoadingQuote) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    '- $_quoteAuthor',
-                    style: const TextStyle(
-                      color: AppTheme.deepRose,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (_quoteError != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _quoteError!,
-                      style: const TextStyle(
-                        color: AppTheme.softBrown,
-                        fontSize: 11,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
-                ],
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 350),
+                  child: _isLoadingQuote
+                      ? const Center(
+                          key: ValueKey('loading'),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            child: CircularProgressIndicator(
+                              color: AppTheme.deepRose,
+                            ),
+                          ),
+                        )
+                      : Column(
+                          key: ValueKey(_quote),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '"$_quote"',
+                              style: const TextStyle(
+                                color: AppTheme.softBrown,
+                                fontSize: 13,
+                                height: 1.5,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '- $_quoteAuthor',
+                              style: const TextStyle(
+                                color: AppTheme.deepRose,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (_quoteError != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                _quoteError!,
+                                style: const TextStyle(
+                                  color: AppTheme.softBrown,
+                                  fontSize: 11,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                ),
               ],
             ),
           ),

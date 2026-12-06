@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -101,34 +102,53 @@ class _HabitsScreenState extends State<HabitsScreen> {
                           ),
                         ),
                       ),
-                      Text(
-                        '${(progress * 100).round()}%',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.deepRose,
-                        ),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: progress * 100),
+                        duration: const Duration(milliseconds: 500),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, value, child) {
+                          return Text(
+                            '${value.round()}%',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.deepRose,
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(20),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 10,
-                      backgroundColor: Colors.white,
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        AppTheme.deepRose,
-                      ),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(end: progress),
+                      duration: const Duration(milliseconds: 650),
+                      curve: Curves.easeInOutCubic,
+                      builder: (context, value, child) {
+                        return LinearProgressIndicator(
+                          value: value,
+                          minHeight: 10,
+                          backgroundColor: Colors.white,
+                          valueColor:
+                              const AlwaysStoppedAnimation<Color>(
+                            AppTheme.deepRose,
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    '$completedCount of ${habits.length} little habits completed',
-                    style: const TextStyle(
-                      color: AppTheme.softBrown,
-                      fontSize: 13,
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: Text(
+                      '$completedCount of ${habits.length} little habits completed',
+                      key: ValueKey('$completedCount-${habits.length}'),
+                      style: const TextStyle(
+                        color: AppTheme.softBrown,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                   if (habits.isNotEmpty && completedCount == habits.length)
@@ -172,28 +192,35 @@ class _HabitsScreenState extends State<HabitsScreen> {
               ),
 
             ...habits.map((habit) {
-              return Container(
+              final isCompleted = habit.isCompleted;
+
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
                 margin: const EdgeInsets.only(bottom: 10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isCompleted
+                      ? AppTheme.palePink.withValues(alpha: 0.65)
+                      : Colors.white,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: AppTheme.blushPink.withValues(alpha: 0.45),
+                    color: isCompleted
+                        ? AppTheme.deepRose.withValues(alpha: 0.45)
+                        : AppTheme.blushPink.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Material(
-                  color: Colors.white,
+                  color: Colors.transparent,
                   borderRadius: BorderRadius.circular(18),
                   clipBehavior: Clip.antiAlias,
                   child: CheckboxListTile(
-                    value: habit.isCompleted,
+                    value: isCompleted,
                     onChanged: (_) {
                       context.read<AppState>().toggleHabit(habit.id);
                     },
                     activeColor: AppTheme.deepRose,
                     controlAffinity: ListTileControlAffinity.leading,
                     secondary: Icon(
-                      // ignore: non_const_argument_for_const_parameter
                       IconData(
                         habit.iconCodePoint,
                         fontFamily: 'MaterialIcons',
@@ -201,14 +228,24 @@ class _HabitsScreenState extends State<HabitsScreen> {
                       color: AppTheme.deepRose,
                       size: 24,
                     ),
-                    title: Text(
-                      habit.title,
-                      style: TextStyle(
-                        color: AppTheme.softBrown,
-                        fontSize: 14,
-                        decoration: habit.isCompleted
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
+                    title: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      transitionBuilder: (child, animation) {
+                        return FadeTransition(
+                          opacity: animation,
+                          child: child,
+                        );
+                      },
+                      child: Text(
+                        habit.title,
+                        key: ValueKey(isCompleted),
+                        style: TextStyle(
+                          color: AppTheme.softBrown,
+                          fontSize: 14,
+                          decoration: isCompleted
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
                       ),
                     ),
                     shape: RoundedRectangleBorder(
@@ -259,7 +296,8 @@ class _HabitsScreenState extends State<HabitsScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: AppTheme.deepRose),
+                        borderSide:
+                            const BorderSide(color: AppTheme.deepRose),
                       ),
                     ),
                   ),
