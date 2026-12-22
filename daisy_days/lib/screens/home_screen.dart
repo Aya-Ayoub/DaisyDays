@@ -121,9 +121,41 @@ class _HomeScreenState extends State<HomeScreen>
     });
   }
 
+  void _deleteTask(int index) {
+    final deletedTask = _dailyTasks[index];
+    final wasCompleted = _completedTasks[index];
+
+    setState(() {
+      _dailyTasks.removeAt(index);
+      _completedTasks.removeAt(index);
+    });
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Goal deleted 🌷'),
+        backgroundColor: AppTheme.deepRose,
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: 'UNDO',
+          textColor: Colors.white,
+          onPressed: () {
+            setState(() {
+              _dailyTasks.insert(index, deletedTask);
+              _completedTasks.insert(index, wasCompleted);
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final double progress = _completedCount / _dailyTasks.length;
+    final double progress = _dailyTasks.isEmpty
+        ? 0.0
+        : _completedCount / _dailyTasks.length;
 
     return SafeArea(
       child: FadeTransition(
@@ -266,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen>
             child: Text(
               'You have completed $_completedCount '
               'of ${_dailyTasks.length} little rituals.',
-              key: ValueKey(_completedCount),
+              key: ValueKey('$_completedCount-${_dailyTasks.length}'),
               style: const TextStyle(
                 color: AppTheme.softBrown,
                 fontSize: 13,
@@ -340,82 +372,110 @@ class _HomeScreenState extends State<HomeScreen>
           horizontal: 15,
           vertical: 8,
         ),
-        child: Column(
-          children: List.generate(_dailyTasks.length, (index) {
-            final bool isCompleted = _completedTasks[index];
+        child: _dailyTasks.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(18),
+                child: Text(
+                  'All your goals are cleared 🌷',
+                  style: TextStyle(color: AppTheme.softBrown),
+                ),
+              )
+            : Column(
+                children: List.generate(_dailyTasks.length, (index) {
+                  final bool isCompleted = _completedTasks[index];
 
-            return Column(
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  decoration: BoxDecoration(
-                    color: isCompleted
-                        ? AppTheme.palePink.withValues(alpha: 0.45)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: IconButton(
-                        tooltip: isCompleted
-                            ? 'Mark as incomplete'
-                            : 'Mark as complete',
-                        onPressed: () => _toggleTask(index),
-                        icon: AnimatedSwitcher(
+                  return Column(
+                    children: [
+                      Dismissible(
+                        key: ValueKey(_dailyTasks[index]),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 18),
+                          decoration: BoxDecoration(
+                            color: AppTheme.deepRose,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: Colors.white,
+                            size: 26,
+                          ),
+                        ),
+                        onDismissed: (_) => _deleteTask(index),
+                        child: AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
-                          transitionBuilder: (child, animation) {
-                            return ScaleTransition(
-                              scale: animation,
-                              child: FadeTransition(
-                                opacity: animation,
-                                child: child,
-                              ),
-                            );
-                          },
-                          child: Icon(
-                            isCompleted
-                                ? Icons.check_circle_rounded
-                                : Icons.radio_button_unchecked_rounded,
-                            key: ValueKey(isCompleted),
+                          curve: Curves.easeInOut,
+                          decoration: BoxDecoration(
                             color: isCompleted
-                                ? AppTheme.deepRose
-                                : AppTheme.blushPink,
-                            size: 27,
+                                ? AppTheme.palePink.withValues(alpha: 0.45)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: IconButton(
+                                tooltip: isCompleted
+                                    ? 'Mark as incomplete'
+                                    : 'Mark as complete',
+                                onPressed: () => _toggleTask(index),
+                                icon: AnimatedSwitcher(
+                                  duration:
+                                      const Duration(milliseconds: 250),
+                                  transitionBuilder: (child, animation) {
+                                    return ScaleTransition(
+                                      scale: animation,
+                                      child: FadeTransition(
+                                        opacity: animation,
+                                        child: child,
+                                      ),
+                                    );
+                                  },
+                                  child: Icon(
+                                    isCompleted
+                                        ? Icons.check_circle_rounded
+                                        : Icons.radio_button_unchecked_rounded,
+                                    key: ValueKey(isCompleted),
+                                    color: isCompleted
+                                        ? AppTheme.deepRose
+                                        : AppTheme.blushPink,
+                                    size: 27,
+                                  ),
+                                ),
+                              ),
+                              title: AnimatedDefaultTextStyle(
+                                duration:
+                                    const Duration(milliseconds: 250),
+                                style: TextStyle(
+                                  color: AppTheme.softBrown,
+                                  fontSize: 13,
+                                  decoration: isCompleted
+                                      ? TextDecoration.lineThrough
+                                      : TextDecoration.none,
+                                ),
+                                child: Text(_dailyTasks[index]),
+                              ),
+                              trailing: const Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppTheme.blushPink,
+                              ),
+                              onTap: () => _toggleTask(index),
+                            ),
                           ),
                         ),
                       ),
-                      title: AnimatedDefaultTextStyle(
-                        duration: const Duration(milliseconds: 250),
-                        style: TextStyle(
-                          color: AppTheme.softBrown,
-                          fontSize: 13,
-                          decoration: isCompleted
-                              ? TextDecoration.lineThrough
-                              : TextDecoration.none,
+                      if (index != _dailyTasks.length - 1)
+                        const Divider(
+                          height: 1,
+                          color: AppTheme.palePink,
                         ),
-                        child: Text(_dailyTasks[index]),
-                      ),
-                      trailing: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppTheme.blushPink,
-                      ),
-                      onTap: () => _toggleTask(index),
-                    ),
-                  ),
-                ),
-                if (index != _dailyTasks.length - 1)
-                  const Divider(
-                    height: 1,
-                    color: AppTheme.palePink,
-                  ),
-              ],
-            );
-          }),
-        ),
+                    ],
+                  );
+                }),
+              ),
       ),
     );
   }

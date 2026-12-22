@@ -39,6 +39,38 @@ class _HabitsScreenState extends State<HabitsScreen> {
     FocusScope.of(context).unfocus();
   }
 
+  Future<void> _deleteHabit(String id) async {
+    final appState = context.read<AppState>();
+
+    // Keep the habit before deleting it so Undo can restore it.
+    final habits = appState.habits;
+    final index = habits.indexWhere((habit) => habit.id == id);
+
+    if (index == -1) return;
+
+    final habit = habits[index];
+    final deletedIndex = await appState.deleteHabit(id);
+
+    if (!mounted || deletedIndex == null) return;
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Habit deleted 🌷'),
+        backgroundColor: AppTheme.deepRose,
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: 'UNDO',
+          textColor: Colors.white,
+          onPressed: () {
+            appState.restoreHabit(habit, deletedIndex);
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _habitController.dispose();
@@ -167,7 +199,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Daily reminder (notifications)
+            // Daily reminder
             const DailyReminderCard(),
             const SizedBox(height: 26),
 
@@ -194,62 +226,83 @@ class _HabitsScreenState extends State<HabitsScreen> {
             ...habits.map((habit) {
               final isCompleted = habit.isCompleted;
 
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOut,
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: isCompleted
-                      ? AppTheme.palePink.withValues(alpha: 0.65)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isCompleted
-                        ? AppTheme.deepRose.withValues(alpha: 0.45)
-                        : AppTheme.blushPink.withValues(alpha: 0.45),
+              return Dismissible(
+                key: ValueKey(habit.id),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(right: 22),
+                  alignment: Alignment.centerRight,
+                  decoration: BoxDecoration(
+                    color: AppTheme.deepRose,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Colors.white,
+                    size: 28,
                   ),
                 ),
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(18),
-                  clipBehavior: Clip.antiAlias,
-                  child: CheckboxListTile(
-                    value: isCompleted,
-                    onChanged: (_) {
-                      context.read<AppState>().toggleHabit(habit.id);
-                    },
-                    activeColor: AppTheme.deepRose,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    secondary: Icon(
-                      IconData(
-                        habit.iconCodePoint,
-                        fontFamily: 'MaterialIcons',
-                      ),
-                      color: AppTheme.deepRose,
-                      size: 24,
+                onDismissed: (_) {
+                  _deleteHabit(habit.id);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: isCompleted
+                        ? AppTheme.palePink.withValues(alpha: 0.65)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: isCompleted
+                          ? AppTheme.deepRose.withValues(alpha: 0.45)
+                          : AppTheme.blushPink.withValues(alpha: 0.45),
                     ),
-                    title: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      transitionBuilder: (child, animation) {
-                        return FadeTransition(
-                          opacity: animation,
-                          child: child,
-                        );
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(18),
+                    clipBehavior: Clip.antiAlias,
+                    child: CheckboxListTile(
+                      value: isCompleted,
+                      onChanged: (_) {
+                        context.read<AppState>().toggleHabit(habit.id);
                       },
-                      child: Text(
-                        habit.title,
-                        key: ValueKey(isCompleted),
-                        style: TextStyle(
-                          color: AppTheme.softBrown,
-                          fontSize: 14,
-                          decoration: isCompleted
-                              ? TextDecoration.lineThrough
-                              : TextDecoration.none,
+                      activeColor: AppTheme.deepRose,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      secondary: Icon(
+                        IconData(
+                          habit.iconCodePoint,
+                          fontFamily: 'MaterialIcons',
+                        ),
+                        color: AppTheme.deepRose,
+                        size: 24,
+                      ),
+                      title: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        transitionBuilder: (child, animation) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          );
+                        },
+                        child: Text(
+                          habit.title,
+                          key: ValueKey(isCompleted),
+                          style: TextStyle(
+                            color: AppTheme.softBrown,
+                            fontSize: 14,
+                            decoration: isCompleted
+                                ? TextDecoration.lineThrough
+                                : TextDecoration.none,
+                          ),
                         ),
                       ),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                     ),
                   ),
                 ),

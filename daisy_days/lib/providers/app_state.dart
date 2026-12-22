@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -89,6 +90,32 @@ class AppState extends ChangeNotifier {
     if (index == -1) return;
 
     _habits[index].isCompleted = !_habits[index].isCompleted;
+    await _saveHabits();
+    notifyListeners();
+  }
+
+  // Deletes a habit and returns its original position.
+  Future<int?> deleteHabit(String id) async {
+    final index = _habits.indexWhere((habit) => habit.id == id);
+
+    if (index == -1) return null;
+
+    _habits.removeAt(index);
+
+    await _saveHabits();
+    notifyListeners();
+
+    return index;
+  }
+
+  // Restores a deleted habit to its original position.
+  Future<void> restoreHabit(Habit habit, int index) async {
+    if (_habits.any((item) => item.id == habit.id)) return;
+
+    final safeIndex = index.clamp(0, _habits.length);
+
+    _habits.insert(safeIndex, habit);
+
     await _saveHabits();
     notifyListeners();
   }
