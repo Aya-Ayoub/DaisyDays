@@ -147,7 +147,7 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Mood selection grid
+            // Animated mood selection grid
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -162,62 +162,91 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
                 final mood = _moods[index];
                 final isSelected = _selectedMood == mood.name;
 
-                return InkWell(
-                  onTap: () {
-                    setState(() {
-                      _selectedMood = mood.name;
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppTheme.palePink : Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
+                return AnimatedScale(
+                  scale: isSelected ? 1.03 : 1.0,
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  child: InkWell(
+                    onTap: () {
+                      setState(() {
+                        _selectedMood = mood.name;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(18),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeInOut,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
                         color: isSelected
-                            ? AppTheme.deepRose
-                            : AppTheme.blushPink,
-                        width: isSelected ? 2 : 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(mood.emoji, style: const TextStyle(fontSize: 27)),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                mood.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: AppTheme.deepRose,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                mood.description,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: AppTheme.softBrown,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ? AppTheme.palePink
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppTheme.deepRose
+                              : AppTheme.blushPink,
+                          width: isSelected ? 2 : 1,
                         ),
-                        if (isSelected)
-                          const Icon(
-                            Icons.check_circle_rounded,
-                            size: 17,
-                            color: AppTheme.deepRose,
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            mood.emoji,
+                            style: const TextStyle(fontSize: 27),
                           ),
-                      ],
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  mood.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: AppTheme.deepRose,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  mood.description,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: AppTheme.softBrown,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            transitionBuilder: (child, animation) {
+                              return ScaleTransition(
+                                scale: animation,
+                                child: FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child: isSelected
+                                ? const Icon(
+                                    Icons.check_circle_rounded,
+                                    key: ValueKey('selected'),
+                                    size: 17,
+                                    color: AppTheme.deepRose,
+                                  )
+                                : const SizedBox(
+                                    key: ValueKey('unselected'),
+                                    width: 17,
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );
@@ -303,108 +332,142 @@ class _MoodJournalScreenState extends State<MoodJournalScreen> {
                     ),
                   ),
                 ),
-                Text(
-                  '${entries.length} ${entries.length == 1 ? 'entry' : 'entries'}',
-                  style: const TextStyle(
-                    color: AppTheme.softBrown,
-                    fontSize: 12,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: Text(
+                    '${entries.length} ${entries.length == 1 ? 'entry' : 'entries'}',
+                    key: ValueKey(entries.length),
+                    style: const TextStyle(
+                      color: AppTheme.softBrown,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
 
-            if (entries.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppTheme.blushPink),
-                ),
-                child: const Column(
-                  children: [
-                    Icon(
-                      Icons.menu_book_rounded,
-                      size: 35,
-                      color: AppTheme.deepRose,
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      'Your journal starts here',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.deepRose,
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Save your first reflection whenever you feel ready.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: AppTheme.softBrown),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ...entries.map((entry) {
-                final mood = _moods.firstWhere(
-                  (item) => item.name == entry.mood,
-                );
-
-                return Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.blushPink),
+            // Animated empty state and reflection list
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) {
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.04),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                );
+              },
+              child: entries.isEmpty
+                  ? Container(
+                      key: const ValueKey('empty-journal'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppTheme.blushPink),
+                      ),
+                      child: const Column(
                         children: [
-                          Text(
-                            mood.emoji,
-                            style: const TextStyle(fontSize: 27),
+                          Icon(
+                            Icons.menu_book_rounded,
+                            size: 35,
+                            color: AppTheme.deepRose,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              entry.mood,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.deepRose,
-                                fontSize: 16,
-                              ),
+                          SizedBox(height: 10),
+                          Text(
+                            'Your journal starts here',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.deepRose,
                             ),
                           ),
+                          SizedBox(height: 5),
                           Text(
-                            '${DateTime.parse(entry.date).day}/${DateTime.parse(entry.date).month}/${DateTime.parse(entry.date).year}',
-                            style: const TextStyle(
-                              fontSize: 11,
+                            'Save your first reflection whenever you feel ready.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
                               color: AppTheme.softBrown,
                             ),
                           ),
                         ],
                       ),
-                      if (entry.reflection.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          entry.reflection,
-                          style: const TextStyle(
-                            height: 1.5,
-                            color: AppTheme.softBrown,
+                    )
+                  : Column(
+                      key: ValueKey('journal-${entries.length}'),
+                      children: entries.map((entry) {
+                        final mood = _moods.firstWhere(
+                          (item) => item.name == entry.mood,
+                        );
+
+                        final entryDate = DateTime.parse(entry.date);
+
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppTheme.palePink.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AppTheme.blushPink,
+                            ),
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              }),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    mood.emoji,
+                                    style: const TextStyle(fontSize: 27),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      entry.mood,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.deepRose,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${entryDate.day}/${entryDate.month}/${entryDate.year}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppTheme.softBrown,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (entry.reflection.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  entry.reflection,
+                                  style: const TextStyle(
+                                    height: 1.5,
+                                    color: AppTheme.softBrown,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+            ),
 
             const SizedBox(height: 10),
             const Center(
